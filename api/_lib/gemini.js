@@ -6,7 +6,7 @@ import { GEMINI_MODEL, CATEGORIES } from './config.js';
 import { getJSON, setJSON } from './store.js';
 
 const BATCH = 40;
-const MAX_BATCHES = 3; // 한 번 수집할 때 최대 120건까지만 새로 판정
+const MAX_BATCHES = 6; // 한 번 수집할 때 최대 240건까지 새로 판정 (나머지는 다음 수집 때)
 
 export const isGeminiConfigured = () => Boolean(process.env.GEMINI_API_KEY);
 
@@ -14,8 +14,12 @@ async function judge(batch) {
   const names = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.name]));
   const lines = batch.map((a, i) => `${i}. [${names[a.cat]}] ${a.title} — ${a.desc.slice(0, 120)}`).join('\n');
   const prompt =
-    '다음은 키워드로 모은 뉴스입니다. 각 기사가 대괄호 안의 기관(재단·사업장·대학)에 대한 실제 소식이면 true, ' +
-    '이름만 스치듯 나오거나 다른 기관(동명이인, 행사 장소로만 언급 등)이면 false로 판정하세요.\n' +
+    '당신은 LG공익재단 홍보팀의 뉴스 모니터링 담당입니다. 다음은 키워드로 모은 뉴스입니다.\n' +
+    '대괄호 안의 기관(재단·사업장·대학)이 기사의 중심 주제이거나, 그 기관의 사업·행사·공연·전시·교육·인사·수상이 ' +
+    '기사의 주요 내용이면 true로 판정하세요.\n' +
+    '다음은 false입니다: 여러 소식을 모은 기사에서 한 줄만 언급, 관광지·장소 목록 중 하나로만 언급, ' +
+    '주식·지분·재산 기사에서 주주로만 언급, 다른 기관 기사에 이름만 스치듯 등장.\n' +
+    '애매하면 false로 판정하세요.\n' +
     '반드시 JSON 배열만 출력: [{"i":0,"ok":true}, ...]\n\n' + lines;
 
   const r = await fetch(

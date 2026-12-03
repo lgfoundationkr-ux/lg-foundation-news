@@ -13,7 +13,7 @@ export const kstDate = (iso) => new Date(iso).toLocaleDateString('sv-SE', { time
 export function classify(title, desc) {
   const text = `${title} ${desc}`;
   if (EXCLUDE.test(text)) return null;
-  for (const [cat, re] of RULES) if (re.test(text)) return cat;
+  for (const [cat, re, scope] of RULES) if (re.test(scope === 'title' ? title : text)) return cat;
   return null;
 }
 
